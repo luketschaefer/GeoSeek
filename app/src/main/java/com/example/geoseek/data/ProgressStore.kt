@@ -92,6 +92,20 @@ class ProgressStore internal constructor(private val store: PlayerPrefs) {
         return store.load(name, day) ?: player
     }
 
+    /** Save history, lifetime totals and XP in one preferences update, once per battle ID. */
+    fun recordBattle(stale: Player, record: BattleRecord): Player = synchronized(prefs) {
+        val day = store.today()
+        val player = fresh(stale, day)
+        val battles = BattleHistoryStore(store)
+        val previous = battles.load(player.username)
+        if (record.id in previous.recordedIds) return@synchronized player
+        val editor = prefs.edit()
+            .putInt(key(player.username, "xp"), XPManager.addXpCapped(player.xp, record.xpEarned))
+        battles.write(editor, player.username, previous.adding(record))
+        editor.apply()
+        store.load(player.username, day) ?: player
+    }
+
     fun claimQuest(stale: Player, rewardXp: Int): Player {
         val day = store.today()
         val player = fresh(stale, day)

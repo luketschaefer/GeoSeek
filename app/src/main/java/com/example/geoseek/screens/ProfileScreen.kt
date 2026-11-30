@@ -48,7 +48,7 @@ import java.text.DateFormat
 import java.util.Date
 
 @Composable
-fun ProfileScreen(player: Player, onBack: () -> Unit, onSignOut: () -> Unit, onHuntHistory: () -> Unit) {
+fun ProfileScreen(player: Player, onBack: () -> Unit, onSignOut: () -> Unit, onHuntHistory: () -> Unit, onBattleHistory: () -> Unit = {}) {
     val accent = Scenes.Profile.accent
     val level = player.levelInfo
     var confirming by remember { mutableStateOf(false) }
@@ -106,6 +106,18 @@ fun ProfileScreen(player: Player, onBack: () -> Unit, onSignOut: () -> Unit, onH
             }
 
             Spacer(Modifier.height(20.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StatSlot("Battle wins", player.battleStats.wins.toString(), Icons.Trophy, GeoColors.Gold, Modifier.weight(1f))
+                StatSlot("Battle losses", player.battleStats.losses.toString(), Icons.Versus, GeoColors.Danger, Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "${player.battleStats.played} battles • ${player.battleStats.winPercent}% win rate",
+                style = GeoType.Caption, color = GeoColors.TextSoft,
+            )
+            Spacer(Modifier.height(12.dp))
+            PixelButton("Battle History", onBattleHistory, Modifier.fillMaxWidth(), color = GeoColors.Danger, icon = Icons.Versus)
+            Spacer(Modifier.height(12.dp))
             PixelButton("Hunt History", onHuntHistory, Modifier.fillMaxWidth(), color = accent, icon = Icons.Hunt)
             Spacer(Modifier.height(12.dp))
             PixelButton("Sign Out", { confirming = true }, Modifier.fillMaxWidth().entrance(3), color = GeoColors.Danger, icon = Icons.Door)

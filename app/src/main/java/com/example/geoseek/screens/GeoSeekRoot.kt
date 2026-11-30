@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.geoseek.data.BattleRecord
 import com.example.geoseek.data.AuthStore
 import com.example.geoseek.data.Player
 import com.example.geoseek.data.levelInfo
@@ -62,6 +63,7 @@ enum class Destination(val scene: Scene) {
     Versus(Scenes.Hunt.copy(accent = GeoColors.Danger)),
     Profile(Scenes.Profile),
     HuntHistory(Scenes.Profile),
+    BattleHistory(Scenes.Profile),
 }
 
 private enum class Stage { Splash, Auth, Main }
@@ -145,6 +147,7 @@ fun GeoSeekRoot() {
                         onNavigate = { destination = it },
                         onImmersiveChange = { immersive = it },
                         onHuntFinished = { round, res -> updatePlayer(progress.recordHunt(current, round, res)) },
+                        onBattleFinished = { record -> updatePlayer(progress.recordBattle(current, record)) },
                         onCollect = { obj, xpEarned -> updatePlayer(progress.collect(current, obj, xpEarned)) },
                         onClaimQuest = { reward -> updatePlayer(progress.claimQuest(current, reward)) },
                         onSignOut = {
@@ -210,6 +213,7 @@ private fun MainContent(
     onNavigate: (Destination) -> Unit,
     onImmersiveChange: (Boolean) -> Unit,
     onHuntFinished: (round: HuntRound, result: GameScoreResult) -> Unit,
+    onBattleFinished: (BattleRecord) -> Unit,
     onCollect: (GameObject, Int?) -> Unit,
     onClaimQuest: (Int) -> Unit,
     onSignOut: () -> Unit,
@@ -217,7 +221,7 @@ private fun MainContent(
     val goHome = { onNavigate(Destination.Home) }
     BackHandler(enabled = destination != Destination.Home) {
         onImmersiveChange(false)
-        if (destination == Destination.HuntHistory) onNavigate(Destination.Profile) else goHome()
+        if (destination == Destination.HuntHistory || destination == Destination.BattleHistory) onNavigate(Destination.Profile) else goHome()
     }
 
     AnimatedContent(
@@ -240,9 +244,11 @@ private fun MainContent(
             )
             Destination.Explore -> ExploreScreen(player, onBack = goHome, onCollect = onCollect)
             Destination.Collection -> CollectionScreen(player, onBack = goHome)
-            Destination.Versus -> VersusScreen(player, onBack = goHome, onFindCards = { onNavigate(Destination.Explore) })
+            Destination.Versus -> VersusScreen(player, onBack = goHome, onFindCards = { onNavigate(Destination.Explore) }, onBattleFinished = onBattleFinished)
             Destination.Profile -> ProfileScreen(player, onBack = goHome, onSignOut = onSignOut,
-                onHuntHistory = { onNavigate(Destination.HuntHistory) })
+                onHuntHistory = { onNavigate(Destination.HuntHistory) },
+                onBattleHistory = { onNavigate(Destination.BattleHistory) })
+            Destination.BattleHistory -> BattleHistoryScreen(player, onBack = { onNavigate(Destination.Profile) })
             Destination.HuntHistory -> HuntHistoryScreen(player, onBack = { onNavigate(Destination.Profile) })
         }
     }

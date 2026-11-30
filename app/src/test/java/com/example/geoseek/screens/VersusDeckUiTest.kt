@@ -9,6 +9,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.Text
+import com.example.geoseek.data.BattleRecord
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import com.example.geoseek.data.CardRecord
 import com.example.geoseek.data.DailyProgress
 import com.example.geoseek.data.Player
@@ -103,6 +109,43 @@ class VersusDeckUiTest {
         finishAnimatedTurn()
 
         compose.onAllNodesWithText("Swapped to Plant!", substring = true).onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun completedBattleReportsOnceAndRematchGetsANewId() {
+        val results = mutableListOf<BattleRecord>()
+        val revision = mutableStateOf(0)
+        compose.setContent {
+            Text("Revision ${revision.value}")
+            VersusScreen(player("Chair"), onBack = {}, onFindCards = {},
+                onBattleFinished = { results += it })
+        }
+        text("Chair").performClick()
+        text("Chair").performClick()
+        text("Start Battle").performClick()
+
+        fun finishBattle() {
+            repeat(40) {
+                if (compose.onAllNodesWithText("Rematch").fetchSemanticsNodes().isNotEmpty()) return
+                text("Attack").performScrollTo().performClick()
+                finishAnimatedTurn()
+            }
+            throw AssertionError("Battle did not finish within 40 turns")
+        }
+
+        finishBattle()
+        compose.runOnIdle {
+            assertEquals(1, results.size)
+            revision.value++
+        }
+        compose.waitForIdle()
+        compose.runOnIdle { assertEquals(1, results.size) }
+        text("Rematch").performScrollTo().performClick()
+        finishBattle()
+        compose.runOnIdle {
+            assertEquals(2, results.size)
+            assertNotEquals(results[0].id, results[1].id)
+        }
     }
 
     @Test

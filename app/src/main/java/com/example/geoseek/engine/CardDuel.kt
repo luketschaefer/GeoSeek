@@ -8,7 +8,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
-/** Local practice rules. Battles never consume collected cards or change account progress. */
+/** Immutable battle rules. ProgressStore saves completed results and XP; cards are never consumed. */
 data class DuelStats(
     val health: Int,
     val attack: Int,

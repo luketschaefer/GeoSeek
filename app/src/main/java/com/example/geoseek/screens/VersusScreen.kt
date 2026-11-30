@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,7 +45,9 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.geoseek.data.BattleRecord
 import com.example.geoseek.data.Player
+import java.util.UUID
 import com.example.geoseek.engine.DuelCard
 import com.example.geoseek.engine.DuelOutcome
 import com.example.geoseek.engine.DuelState
@@ -59,7 +62,7 @@ import kotlinx.coroutines.delay
 
 /** Card selection and a local, turn-based practice arena using only the player's discoveries. */
 @Composable
-fun VersusScreen(player: Player, onBack: () -> Unit, onFindCards: () -> Unit) {
+fun VersusScreen(player: Player, onBack: () -> Unit, onFindCards: () -> Unit, onBattleFinished: (BattleRecord) -> Unit = {}) {
     val owned = OBJECT_LIST.filter { it.name in player.cards }
     var selectedNames by rememberSaveable(player.username) { mutableStateOf(listOf("", "")) }
     var selectedSlot by rememberSaveable(player.username) { mutableIntStateOf(0) }
@@ -71,7 +74,7 @@ fun VersusScreen(player: Player, onBack: () -> Unit, onFindCards: () -> Unit) {
 
     BackHandler(enabled = battling) { battling = false }
     if (battling && deckReady) {
-        DuelArena(selectedDeck.filterNotNull(), matchRarity, onBack = { battling = false })
+        DuelArena(selectedDeck.filterNotNull(), matchRarity, onBack = { battling = false }, onBattleFinished = onBattleFinished)
         return
     }
 
@@ -88,12 +91,12 @@ fun VersusScreen(player: Player, onBack: () -> Unit, onFindCards: () -> Unit) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Panel(Modifier.fillMaxWidth(), border = accent) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedText("PRACTICE ARENA", GeoType.Title, color = accent)
+                    OutlinedText("BATTLE ARENA", GeoType.Title, color = accent)
                     Text(
                         "Choose two cards for a turn-based duel against a computer rival. Cards stay in your collection.",
                         style = GeoType.Body, color = GeoColors.TextSoft,
                     )
-                    Text("Local practice • No cards or XP at stake", style = GeoType.Caption, color = GeoColors.Gold)
+                    Text("Cards stay safe • Win: +20 XP • Defeat: +5 XP", style = GeoType.Caption, color = GeoColors.Gold)
                 }
             }
         }
@@ -205,7 +208,7 @@ fun VersusScreen(player: Player, onBack: () -> Unit, onFindCards: () -> Unit) {
 }
 
 @Composable
-private fun DuelArena(deck: List<GameObject>, matchRarity: Boolean, onBack: () -> Unit) {
+private fun DuelArena(deck: List<GameObject>, matchRarity: Boolean, onBack: () -> Unit, onBattleFinished: (BattleRecord) -> Unit) {
     val availableCards = remember { OBJECT_LIST.map { Card(obj = it, xpValue = 0) } }
     val playerCards = remember(deck) { deck.map { Card(obj = it, xpValue = 0) } }
     val opponentCards = remember(deck, matchRarity) {
@@ -228,6 +231,18 @@ private fun DuelArena(deck: List<GameObject>, matchRarity: Boolean, onBack: () -
     val rivalHit = remember { Animatable(0f) }
     val lungeDistance = with(LocalDensity.current) { 24.dp.toPx() }
     val busy = action != null
+    // The ID has the same lifetime as the in-memory duel state.
+    var battleId by remember(deck) { mutableStateOf(UUID.randomUUID().toString()) }
+    val currentOnBattleFinished by rememberUpdatedState(onBattleFinished)
+
+    LaunchedEffect(state.finished, battleId) {
+        if (state.finished) {
+            // Finalize a winning hit for storage immediately, even during the visual pause.
+            // For a finished duel opponentTurn only closes the turn; it cannot attack.
+            val completed = if (state.awaitingOpponent) state.opponentTurn() else state
+            currentOnBattleFinished(BattleRecord.from(battleId, completed, matchRarity))
+        }
+    }
 
     fun queueAction(value: Int) {
         if (action == null && !state.finished) action = value
@@ -376,7 +391,10 @@ private fun DuelArena(deck: List<GameObject>, matchRarity: Boolean, onBack: () -
                     Text("You act first, then the rival attacks. Recovery and switching use your turn.",
                         style = GeoType.Caption, color = GeoColors.TextSoft)
                 } else {
+                    Text("Battle complete • +${if (state.outcome == DuelOutcome.VICTORY) 20 else 5} XP",
+                        style = GeoType.Label, color = GeoColors.Gold)
                     PixelButton("Rematch", {
+                        battleId = UUID.randomUUID().toString()
                         state = initialState.copy(statusMessage = "New duel. Your move!")
                     }, Modifier.fillMaxWidth(), color = accent)
                     PixelButton("Choose another card", onBack, Modifier.fillMaxWidth(), color = GeoColors.Gold)

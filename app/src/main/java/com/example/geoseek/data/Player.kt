@@ -29,6 +29,7 @@ data class Player(
     val daily: DailyProgress,
     val questClaimedToday: Boolean,
     val questDay: Int = 0,
+    val battleStats: BattleStats = BattleStats(),
 ) {
     /** Objects found today, in any mode. */
     val findsToday: Int get() = daily.finds

@@ -43,6 +43,7 @@ internal class PlayerPrefs(val prefs: SharedPreferences, private val clock: Dail
             ),
             questClaimedToday = prefs.getBoolean(key(username, "quest.$day"), false),
             questDay = day,
+            battleStats = BattleHistoryStore(this).load(username).stats,
         )
     }
 
