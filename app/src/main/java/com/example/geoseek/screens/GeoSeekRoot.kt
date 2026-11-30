@@ -132,39 +132,7 @@ fun GeoSeekRoot() {
         Box(Modifier.fillMaxSize().background(GeoColors.Night)) {
             WorldBackground(scene, Modifier.fillMaxSize(), dim = if (immersive) 0.5f else 0f)
 
-        AnimatedContent(
-            targetState = stage,
-            transitionSpec = {
-                (fadeIn(tween(600, delayMillis = 200)) + scaleIn(tween(700, delayMillis = 200), initialScale = 0.92f)) togetherWith
-                    (fadeOut(tween(300)) + scaleOut(tween(400), targetScale = 1.08f))
-            },
-            label = "stage",
-        ) { s ->
-            when (s) {
-                Stage.Splash -> Splash(player) { splashDone = true }
-                Stage.Auth -> AuthScreen(store, onAuthenticated = {
-                    destination = Destination.Home
-                    player = it
-                })
-                Stage.Main -> lastPlayer?.let { current ->
-                    MainContent(
-                        player = current,
-                        destination = destination,
-                        onNavigate = { destination = it },
-                        onImmersiveChange = { immersive = it },
-                        onHuntFinished = { round, res -> updatePlayer(progress.recordHunt(current, round, res)) },
-                        onBattleFinished = { record -> updatePlayer(progress.recordBattle(current, record)) },
-                        onCollect = { obj, xpEarned -> updatePlayer(progress.collect(current, obj, xpEarned)) },
-                        onClaimQuest = { reward -> updatePlayer(progress.claimQuest(current, reward)) },
-                        onSignOut = {
-                            store.signOut()
-                            immersive = false
-                            player = null
-                        },
-                    )
-                }
-            }
-        }
+
             AnimatedContent(
                 targetState = stage,
                 transitionSpec = {
@@ -186,6 +154,7 @@ fun GeoSeekRoot() {
                             onNavigate = { destination = it },
                             onImmersiveChange = { immersive = it },
                             onOpenSettings = { showSettingsOverlay = true },
+                            onBattleFinished = { record -> updatePlayer(progress.recordBattle(current, record)) },
                             onHuntFinished = { round, res -> updatePlayer(progress.recordHunt(current, round, res)) },
                             onCollect = { obj, xpEarned -> updatePlayer(progress.collect(current, obj, xpEarned)) },
                             onClaimQuest = { reward -> updatePlayer(progress.claimQuest(current, reward)) },
