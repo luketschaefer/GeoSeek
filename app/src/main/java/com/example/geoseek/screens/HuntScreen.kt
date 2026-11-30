@@ -343,8 +343,6 @@ private fun ActiveHunt(
             OutlinedText("Targets", GeoType.Heading, outlineWidth = 2.5.dp)
             Spacer(Modifier.width(8.dp))
             Text("${found.size} / ${round.targets.size}", style = GeoType.Label, color = GeoColors.TextSoft)
-            Spacer(Modifier.weight(1f))
-            Text("Tap a target to mark it found", style = GeoType.Caption, color = GeoColors.TextMuted)
         }
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
